@@ -5,7 +5,14 @@ Struktur: `dist/` = situs statis (deploy ke Vercel). `supabase/` = SQL + Edge Fu
 ## Langkah pemasangan (±30 menit)
 
 1. **Proyek Supabase**: buat proyek baru (atau pakai yang ada). Authentication > Providers > Email: matikan "Allow new users to sign up" dan "Confirm email".
-2. **Skema**: SQL Editor > jalankan `supabase/01_schema.sql`, lalu `supabase/02_pengumuman_love.sql` (memo dan love), lalu `supabase/02b_profil_aturan.sql` (profil dan aturan rencana minimal 2), lalu `supabase/02c_foto_hasil.sql` (bucket foto hasil). Jika `pg_cron`/`pg_net` belum aktif, aktifkan di Database > Extensions lalu jalankan ulang bagian yang gagal.
+2. **Database (migrasi, bukan SQL manual)**: pasang Supabase CLI (`npm i -D supabase` atau `npx supabase`), lalu dari folder ini:
+   ```
+   npx supabase login
+   npx supabase init            # sekali saja, membuat supabase/config.toml (jawab N untuk pertanyaan VS Code/IntelliJ)
+   npx supabase link --project-ref <PROJECT_REF>
+   npx supabase db push         # menerapkan semua berkas di supabase/migrations berurutan
+   ```
+   Jika `db push` menolak karena `pg_cron`/`pg_net`, aktifkan keduanya di Database > Extensions lalu ulangi. `db push` hanya menjalankan migrasi yang belum pernah dijalankan, jadi aman diulang.
 3. **Kunci VAPID**: `node scripts/generate-vapid.mjs`. Salin Public key ke `dist/config.js`; simpan Private key.
 4. **config.js**: isi `SUPABASE_URL`, `SUPABASE_ANON_KEY` (anon, bukan service_role), `VAPID_PUBLIC_KEY`.
 5. **Akun**: `npm install`, lalu
@@ -17,13 +24,8 @@ Struktur: `dist/` = situs statis (deploy ke Vercel). `supabase/` = SQL + Edge Fu
    supabase functions deploy purge-photos --no-verify-jwt
    supabase secrets set VAPID_PUBLIC_KEY=... VAPID_PRIVATE_KEY=... VAPID_SUBJECT=mailto:emailanda@domain WEBHOOK_SECRET=<string-acak-panjang>
    ```
-7. **Webhook**: edit `supabase/03_push_webhook.sql` (URL proyek + `WEBHOOK_SECRET` yang sama), jalankan di SQL Editor.
-8. **Operasional**: jalankan `supabase/04_operasional.sql` (pengaturan tim, penanda sekali-sehari lintas perangkat, hari libur, cuti/sakit, rekap permanen). Aman dijalankan ulang. Aplikasi tetap berjalan jika file ini belum dijalankan, hanya fitur barunya yang belum aktif.
-9. **Balasan komentar**: jalankan `supabase/05_balasan.sql`, lalu deploy ulang fungsi `send-push` (`supabase functions deploy send-push --no-verify-jwt`). Jika Anda menjalankan ulang `03_push_webhook.sql`, jalankan `05_balasan.sql` sesudahnya.
-10. **Kelola akun**: jalankan `supabase/06_akun.sql`, lalu `supabase functions deploy admin-users` (tanpa `--no-verify-jwt`).
-11. **Manajer ikut mengisi**: jalankan `supabase/07_manajer_isi.sql`.
-12. **Memo**: jalankan `supabase/08_memo.sql`, lalu deploy ulang `send-push` (judul notifikasi berubah jadi "Memo dari ...").
-8. **Deploy**: folder `dist/` ke Vercel (Framework: Other, tanpa build).
+7. **Webhook push**: salin `setup/push_config.sql`, isi URL proyek dan `WEBHOOK_SECRET` yang sama dengan secret di Edge Function, lalu jalankan SEKALI di SQL Editor. Jangan commit nilai aslinya ke Git. (Fungsi pemicunya sudah ada di migrasi; berkas ini hanya mengisi konfigurasi rahasia.)
+8. **Deploy fungsi lain**: `npx supabase functions deploy admin-users` (tanpa `--no-verify-jwt`; hanya yang di langkah 6 memakai `--no-verify-jwt`).
 
 ## Menambah Manajer atau karyawan
 Tambahkan baris di `users.csv` (role `manager` atau `employee`), lalu jalankan `seed-users.mjs` lagi: akun yang sudah ada dilewati, yang baru dibuat dengan urutan berikutnya. Jumlah Manajer tidak dibatasi 3: popup, filter log komentar, dan penyebut love (n/jumlah Manajer) mengikuti jumlah Manajer yang ada.
@@ -71,3 +73,19 @@ Batas pengisian rencana pukul 12:00 WIB (trigger), karyawan hanya bisa menulis d
 
 ## Belum diuji
 Antarmuka diuji dengan Supabase tiruan. SQL, Edge Function, pg_net, dan pg_cron belum dijalankan terhadap proyek nyata; uji setelah deploy: kirim satu komentar dan cek Edge Functions > Logs.
+
+## Mengubah database sesudah dipakai (alur kerja migrasi)
+Jangan edit tabel lewat SQL Editor atau berkas lama. Setiap perubahan = satu berkas migrasi baru:
+1. `npx supabase migration new nama_perubahan` membuat `supabase/migrations/<waktu>_nama_perubahan.sql`.
+2. Tulis perubahan di berkas itu (tabel, kolom, policy, trigger). Tulis yang bisa diulang aman bila memungkinkan (`if not exists`, `create or replace`).
+3. `npx supabase db push` menerapkannya ke proyek yang sudah di-link. Simpan berkas di Git supaya riwayat perubahan terlacak.
+4. Jangan pernah mengubah berkas migrasi yang sudah di-push. Koreksi dengan migrasi baru.
+5. Bila terlanjur mengubah lewat dashboard: `npx supabase db pull` menarik perubahan itu menjadi berkas migrasi.
+Disarankan juga mencoba migrasi di proyek Supabase kedua (staging, gratis) sebelum ke proyek yang dipakai 33 orang.
+
+Jika proyek Supabase Anda sudah terlanjur diisi lewat SQL manual lama: jangan `db push` ke sana. Jalankan `npx supabase db pull` untuk menjadikan keadaan sekarang sebagai migrasi dasar, lalu ikuti alur di atas. Berkas SQL lama sudah dipindahkan dan tidak perlu dijalankan lagi.
+
+## Catatan saat membuat proyek Supabase baru
+- **Enable Data API: harus dicentang** (aplikasi memakai API ini).
+- "Grant API access to new tables automatically" dan "Enable RLS on new tables automatically" boleh dibiarkan kosong: migrasi sudah mengaktifkan RLS dan memberi hak akses secara eksplisit (`..._grants.sql`).
+- **Integrasi GitHub**: boleh dikosongkan saat membuat proyek, lalu dihubungkan belakangan lewat Project Settings > Integrations setelah `db push` pertama berhasil. Bila dihubungkan, folder `supabase/` (termasuk `config.toml` dari `supabase init`) harus berada di akar repo, dan setiap push ke cabang produksi akan menerapkan migrasi baru otomatis.

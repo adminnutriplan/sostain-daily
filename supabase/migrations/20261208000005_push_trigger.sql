@@ -1,9 +1,4 @@
--- Jalankan SETELAH Edge Function "send-push" di-deploy.
--- Ganti dua nilai di bawah ini. WEBHOOK_SECRET harus sama dengan secret di Edge Function.
-insert into public.app_config(key, value) values
-  ('push_url',    'https://YOUR-PROJECT-REF.supabase.co/functions/v1/send-push'),
-  ('push_secret', 'GANTI-DENGAN-STRING-ACAK-PANJANG')
-on conflict (key) do update set value = excluded.value;
+-- Trigger push. URL dan rahasia webhook TIDAK ada di sini: isi lewat setup/push_config.sql (sekali per proyek, jangan di-commit).
 
 create or replace function public.notify_comment_push() returns trigger
 language plpgsql security definer set search_path = public, extensions as $$
