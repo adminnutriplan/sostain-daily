@@ -1,0 +1,7 @@
+node_modules
+passwords-RAHASIA.csv
+.env
+.env.*
+.vercel/
+supabase/.temp/
+.DS_Store
