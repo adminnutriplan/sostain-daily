@@ -13,8 +13,9 @@ Semua perintah dijalankan dari folder repo ini. Supabase CLI dipakai lewat `npx 
    npx supabase login
    npx supabase init            # sekali saja, membuat supabase/config.toml (jawab N untuk pertanyaan VS Code/IntelliJ)
    npx supabase link --project-ref <PROJECT_REF>
-   npx supabase db push         # menerapkan semua berkas di supabase/migrations berurutan
+   npx supabase db push --remote   # menerapkan semua berkas di supabase/migrations berurutan
    ```
+   Supabase CLI v3 mengarah ke database lokal (Docker) secara bawaan; `--remote` membuatnya mengarah ke proyek yang di-link. Pastikan baris `Target:` menyebut proyek Anda, lalu pilih **Yes** (panah kiri) pada konfirmasi. Bila perintah lain juga menampilkan `Target: local stack`, tambahkan `--remote` juga. Di Windows PowerShell, bila muncul `running scripts is disabled`, jalankan sekali `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
    `<PROJECT_REF>` adalah bagian `xxxx` dari `https://xxxx.supabase.co`. Jika `db push` menolak karena `pg_cron`/`pg_net`, aktifkan keduanya di Database > Extensions lalu ulangi. `db push` hanya menjalankan migrasi yang belum pernah dijalankan, jadi aman diulang. Jangan menjalankan berkas migrasi lewat SQL Editor.
 3. **Kunci VAPID**: `node scripts/generate-vapid.mjs`. Public key untuk langkah 4 dan 6; Private key hanya untuk langkah 6 (jangan dibagikan).
 4. **dist/config.js**: isi `SUPABASE_URL`, `SUPABASE_ANON_KEY` (anon/publishable, **bukan** service_role), `VAPID_PUBLIC_KEY`. (`config.js` di akar repo hanya contoh; yang dipakai situs adalah `dist/config.js`.)
@@ -86,7 +87,7 @@ Antarmuka diuji dengan Supabase tiruan. Migrasi sudah diuji berurutan di Postgre
 Jangan edit tabel lewat SQL Editor atau berkas lama. Setiap perubahan = satu berkas migrasi baru:
 1. `npx supabase migration new nama_perubahan` membuat `supabase/migrations/<waktu>_nama_perubahan.sql`.
 2. Tulis perubahan di berkas itu (tabel, kolom, policy, trigger). Tulis yang bisa diulang aman bila memungkinkan (`if not exists`, `create or replace`).
-3. `npx supabase db push` menerapkannya ke proyek yang sudah di-link. Simpan berkas di Git supaya riwayat perubahan terlacak.
+3. `npx supabase db push --remote` menerapkannya ke proyek yang sudah di-link. Simpan berkas di Git supaya riwayat perubahan terlacak.
 4. Jangan pernah mengubah berkas migrasi yang sudah di-push. Koreksi dengan migrasi baru.
 5. Bila terlanjur mengubah lewat dashboard: `npx supabase db pull` menarik perubahan itu menjadi berkas migrasi.
 Disarankan juga mencoba migrasi di proyek Supabase kedua (staging, gratis) sebelum ke proyek yang dipakai tim.
