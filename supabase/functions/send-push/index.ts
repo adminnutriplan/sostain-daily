@@ -27,8 +27,8 @@ Deno.serve(async (req) => {
     const { data: a } = await sb.from("announcements").select("*").eq("id", announcement_id).single();
     if (!a) return new Response("not found", { status: 404 });
     const { data: author } = await sb.from("profiles").select("full_name").eq("id", a.author_id).single();
-    const r = await sb.from("push_subscriptions").select("endpoint,p256dh,auth,profiles!inner(role)")
-      .eq("profiles.role", "employee");
+    const r = await sb.from("push_subscriptions").select("endpoint,p256dh,auth,profiles!inner(role,active)")
+      .eq("profiles.role", "employee").eq("profiles.active", true);
     subs = r.data;
     payload = JSON.stringify({
       title: `Memo dari ${author?.full_name ?? "Manajer"}`,
