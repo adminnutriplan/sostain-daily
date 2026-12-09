@@ -564,7 +564,7 @@ function pushNudge(){
   try{dis=localStorage.getItem('sostain-nudge')==='1'}catch(e){}
   if(dis||(s!=='default'&&s!=='ios-install'))return '';
   var ios=s==='ios-install';
-  return '<div class="card nudge"><b>Aktifkan notifikasi komentar</b><p class="sub">'+(ios?'Di iPhone, pasang dulu aplikasi ke Layar Utama, lalu aktifkan notifikasi dari menu Akun.':'Komentar manajer akan muncul di layar HP, juga saat aplikasi tertutup.')+'</p><div class="actions" style="margin-top:12px"><button class="btn primary sm" data-act="'+(ios?'install':'pushon')+'">'+(ios?'Cara memasang':'Aktifkan')+'</button><button class="btn sm" data-act="nudgeoff">Nanti</button></div></div>';
+  return '<div class="card nudge"><b>Aktifkan notifikasi komentar</b><p class="sub">'+(ios?'Di iPhone, pasang dulu aplikasi ke Layar Utama, lalu aktifkan notifikasi dari menu Akun.':'Komentar manajer akan muncul di layar HP, juga saat aplikasi tertutup.')+'</p><div class="actions" style="margin-top:12px"><button class="btn primary sm" data-act="'+(ios?'install':'nudgepushon')+'">'+(ios?'Cara memasang':'Aktifkan')+'</button><button class="btn sm" data-act="nudgeoff">Nanti</button></div></div>';
 }
 
 /* ===== Sesi & realtime ===== */
@@ -962,7 +962,7 @@ function isStandalone(){return (window.matchMedia&&window.matchMedia('(display-m
 function isIOS(){return /iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
 function canInstall(){return TOP&&location.protocol.indexOf('http')===0&&!isStandalone()&&(!!deferredPrompt||isIOS())}
 function installBlock(){
-  return canInstall()?'<div class="sect">Pasang di perangkat</div><button class="btn primary block" data-act="install">Pasang Sostain Daily di perangkat ini</button><div style="height:14px"></div>':'';
+  return ''; // tombol pasang dihapus atas permintaan; panduan iPhone tetap ada lewat banner notifikasi dan Profil
 }
 function installApp(){
   if(deferredPrompt){var p=deferredPrompt;deferredPrompt=null;p.prompt();p.userChoice.then(function(){$hdr.innerHTML=headerHtml()});}
@@ -1085,7 +1085,7 @@ function navHtml(){
 /* ===== Header & login ===== */
 function headerHtml(){
   var u=ui.user;
-  return '<div class="brand"><span class="plate"><img src="'+LOGO_H+'" alt="Sostain Indonesia"></span><span class="app">Daily<i aria-hidden="true"></i></span></div><div class="hright"><span class="date">'+esc(label(TODAY()))+'</span>'+(canInstall()?'<button class="btn-h" data-act="install">Pasang</button>':'')+(u?'<button class="acc" data-act="account" aria-label="Akun saya">'+avatar(u.id)+'</button><div class="who"><b>'+esc(u.name)+'</b>'+esc(u.pos)+'</div><button class="btn-h" data-act="logout">Keluar</button>':'')+'</div>';
+  return '<div class="brand"><span class="plate"><img src="'+LOGO_H+'" alt="Sostain Indonesia"></span><span class="app">Daily<i aria-hidden="true"></i></span></div><div class="hright"><span class="date">'+esc(label(TODAY()))+'</span>'+(u?'<button class="acc" data-act="account" aria-label="Akun saya">'+avatar(u.id)+'</button><div class="who"><b>'+esc(u.name)+'</b>'+esc(u.pos)+'</div><button class="btn-h" data-act="logout">Keluar</button>':'')+'</div>';
 }
 function loginView(){
   return '<div class="login"><div class="card"><img class="logo-v" src="'+LOGO_V+'" alt="Sostain Indonesia"><div class="ph" style="text-align:center"><h2>Masuk ke Sostain Daily</h2><p class="sub">Catat rencana dan hasil kerja harian tim.</p></div><form id="login-form" novalidate><div class="field"><label class="lbl2" for="lg-user">Username</label><input class="inp" id="lg-user" autocomplete="username" autocapitalize="none" value="'+esc(ui.lgUser||'')+'"></div><div class="field"><label class="lbl2" for="lg-pass">Kata sandi</label><input class="inp" id="lg-pass" type="password" autocomplete="current-password"></div><div class="err" id="lg-err">'+esc(ui.err||'')+'</div><button class="btn primary block" type="submit"'+(ui.busy?' disabled':'')+'>'+(ui.busy?'Memeriksa...':'Masuk')+'</button></form>'+installBlock()+'<p class="hint" style="margin-top:12px">Lupa kata sandi? Hubungi Manajer.</p></div></div>';
@@ -1487,6 +1487,7 @@ document.addEventListener('click',async function(e){
   else if(a==='photodel')removePhoto(D.k,D.key);
   else if(a==='logout')await logout();
   else if(a==='pushon')await enablePush();
+  else if(a==='nudgepushon'){try{localStorage.setItem('sostain-nudge','1')}catch(x){}render();await enablePush()}
   else if(a==='pushoff')await disablePush();
   else if(a==='nudgeoff'){try{localStorage.setItem('sostain-nudge','1')}catch(x){}render()}
   else if(a==='setpw')await changePw();
