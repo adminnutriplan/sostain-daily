@@ -1198,6 +1198,7 @@ function adminToday(){
     if(ui.filter==='empty3')return e3f(u);
     return true;
   });
+  h+=upcomingLeaveHtml();
   h+='<div class="card"><div class="ph"><h2>Status karyawan</h2><p class="sub">'+esc(label(k))+(isToday?'':' · riwayat')+(isHol(k)?' · Libur: '+esc(db.hol[k]):'')+(onLv?' · '+onLv+' cuti/sakit tidak dihitung':'')+'</p></div>';
   h+='<div class="chips" style="margin-bottom:10px" role="group" aria-label="Filter">'+fc('all','Semua',EMP.length)+fc('noplan','Belum rencana',noPlan.length)+fc('nores','Belum hasil',noRes.length)+fc('empty3','Kosong 3 hari',c3?e3.length:'–')+'</div>';
   function rowFn(u){
@@ -1208,6 +1209,23 @@ function adminToday(){
   var mg=ADMINS.filter(function(u){return u.id!==ui.user.id});
   if(mg.length)h+='<div class="card" style="margin-top:16px"><div class="ph"><h2>Status manajer</h2><p class="sub">Rencana dan hasil manajer lain. Klik untuk melihat dan memberi komentar atau love.</p></div><div class="elist">'+mg.map(rowFn).join('')+'</div></div>';
   return h;
+}
+/* Cuti/sakit dari hari ini sampai 30 hari ke depan, semua orang. Hari berurutan dengan jenis sama digabung jadi satu rentang. */
+function upcomingLeaveHtml(){
+  var t=TODAY(),rows=[];
+  PEOPLE.forEach(function(u){
+    var my=db.leave[u.id]||{},ks=Object.keys(my).filter(function(k){return k>=t}).sort(),i=0;
+    while(i<ks.length){
+      var a=ks[i],b=a,kind=my[a];
+      while(i+1<ks.length&&my[ks[i+1]]===kind&&ks[i+1]===addKey(b,1)){i++;b=ks[i]}
+      rows.push({u:u,a:a,b:b,kind:kind});i++;
+    }
+  });
+  if(!rows.length)return '';
+  rows.sort(function(x,y){return x.a<y.a?-1:x.a>y.a?1:x.u.name<y.u.name?-1:1});
+  return '<div class="card" style="margin-bottom:16px"><div class="ph"><h2>Cuti dan sakit mendatang</h2><p class="sub">Yang sudah dicatat karyawan atau manajer, mulai hari ini.</p></div><div class="elist">'
+   +rows.map(function(r){return '<div class="erow" style="cursor:default">'+avatar(r.u.id)+'<div class="einfo"><b>'+esc(r.u.name)+'</b><span>'+esc(r.a===r.b?shortLabel(r.a):shortLabel(r.a)+' s.d. '+shortLabel(r.b))+'</span></div><div class="pills"><span class="pill no">'+(r.kind==='sakit'?'Sakit':'Cuti')+'</span></div></div>'}).join('')
+   +'</div></div>';
 }
 function matches(q){
   q=q.trim().toLowerCase();if(!q)return [];
