@@ -37,6 +37,8 @@ Semua perintah dijalankan dari folder repo ini. Supabase CLI dipakai lewat `npx 
 9. **Uji**: masuk sebagai Manajer dan karyawan, kirim satu komentar lalu cek Edge Functions > send-push > Logs, unggah satu foto hasil, dan pastikan Integrations > Cron berisi `sostain-purge`, `sostain-purge-misc`, `sostain-purge-photos`.
 
 ## Menambah Manajer atau karyawan
+Sandi awal yang sama untuk semua akun baru: jalankan `$env:DEFAULT_PASSWORD = Read-Host "Sandi awal"` sebelum `seed-users.mjs` (minimal 8 karakter; akun yang sudah ada tidak diubah; jangan tulis nilainya di repo karena repo ini publik). Untuk akun lama, `scripts/set-password.mjs` menerima beberapa username sekaligus, misalnya `node scripts/set-password.mjs shidiq fitri`.
+
 Tambahkan baris di `users.csv` (role `manager` atau `employee`), lalu jalankan `seed-users.mjs` lagi: akun yang sudah ada dilewati, yang baru dibuat dengan urutan berikutnya dan sandinya ditulis ke berkas `passwords-RAHASIA-<waktu>.csv` yang baru (berkas lama tidak ditimpa). Jumlah Manajer tidak dibatasi 3: popup, filter log komentar, dan penyebut love (n/jumlah Manajer) mengikuti jumlah Manajer yang ada.
 
 ## Profil, tautan, dan tautan di catatan

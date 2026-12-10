@@ -3,6 +3,8 @@
 //   node scripts/seed-users.mjs
 // Hasil: passwords-RAHASIA-<waktu>.csv berisi akun yang BARU dibuat pada jalankan ini
 // (bagikan satu per satu ke pemilik, lalu hapus). Berkas lama tidak ditimpa.
+// Opsional DEFAULT_PASSWORD (min. 8 karakter): semua akun BARU memakai sandi ini, bukan sandi acak.
+// Akun yang sudah ada tidak diubah. Jangan tulis nilainya di repo; isi lewat Read-Host di PowerShell.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
@@ -10,6 +12,10 @@ import { createClient } from '@supabase/supabase-js';
 const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const domain = process.env.EMAIL_DOMAIN || 'daily.sostain.id';
 if (!url || !key) { console.error('Set SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY'); process.exit(1); }
+const defaultPw = process.env.DEFAULT_PASSWORD;
+if (defaultPw !== undefined && (defaultPw.length < 8 || defaultPw.length > 72)) {
+  console.error('DEFAULT_PASSWORD harus 8 sampai 72 karakter.'); process.exit(1);
+}
 const sb = createClient(url, key, { auth: { persistSession: false } });
 
 const ROLES = new Set(['manager', 'employee']);
@@ -45,7 +51,7 @@ const out = ['username,full_name,password'];
 let failed = 0;
 for (const { username, full_name, role, position } of rows) {
   if (have.has(username)) { console.log('lewati (sudah ada)', username); continue; }
-  const password = randomBytes(6).toString('base64url') + '7a';
+  const password = defaultPw ?? randomBytes(6).toString('base64url') + '7a';
   const { data, error } = await sb.auth.admin.createUser({
     email: `${username}@${domain}`, password, email_confirm: true,
   });
@@ -72,6 +78,7 @@ if (out.length > 1) {
   const file = `passwords-RAHASIA-${new Date().toISOString().replace(/[:.]/g, '-')}.csv`;
   writeFileSync(file, out.join('\n') + '\n', { mode: 0o600 });
   console.log(`Selesai: ${out.length - 1} akun baru. Simpan ${file} dengan aman, jangan di-commit.`);
+  if (defaultPw !== undefined) console.log('Semua akun baru memakai DEFAULT_PASSWORD. Minta setiap orang menggantinya di Profil.');
 } else {
   console.log('Tidak ada akun baru.');
 }
