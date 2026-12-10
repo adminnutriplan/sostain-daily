@@ -37,6 +37,8 @@ Semua perintah dijalankan dari folder repo ini. Supabase CLI dipakai lewat `npx 
 9. **Uji**: masuk sebagai Manajer dan karyawan, kirim satu komentar lalu cek Edge Functions > send-push > Logs, unggah satu foto hasil, dan pastikan Integrations > Cron berisi `sostain-purge`, `sostain-purge-misc`, `sostain-purge-photos`.
 
 ## Menambah Manajer atau karyawan
+Sandi awal yang sama untuk semua akun baru: jalankan `$env:DEFAULT_PASSWORD = Read-Host "Sandi awal"` sebelum `seed-users.mjs` (minimal 8 karakter; akun yang sudah ada tidak diubah; jangan tulis nilainya di repo karena repo ini publik). Untuk akun lama, `scripts/set-password.mjs` menerima beberapa username sekaligus, misalnya `node scripts/set-password.mjs shidiq fitri`.
+
 Tambahkan baris di `users.csv` (role `manager` atau `employee`), lalu jalankan `seed-users.mjs` lagi: akun yang sudah ada dilewati, yang baru dibuat dengan urutan berikutnya dan sandinya ditulis ke berkas `passwords-RAHASIA-<waktu>.csv` yang baru (berkas lama tidak ditimpa). Jumlah Manajer tidak dibatasi 3: popup, filter log komentar, dan penyebut love (n/jumlah Manajer) mengikuti jumlah Manajer yang ada.
 
 ## Profil, tautan, dan tautan di catatan
@@ -65,7 +67,15 @@ Setiap Manajer punya menu **Rencana** dan **Hasil** sendiri, dengan aturan yang 
 Manajer membuka Profil, bagian "Kelola akun karyawan", memilih karyawan, lalu:
 - **Reset sandi**: sistem membuat sandi sementara 10 karakter yang hanya tampil sekali. Sampaikan langsung ke karyawan (jangan lewat grup), lalu minta ia menggantinya di Profil. Sandi lama langsung tidak berlaku.
 - **Nonaktifkan**: untuk karyawan yang keluar atau pindah. Akun tidak bisa masuk lagi, hilang dari Pantauan, daftar penerima, dan hitungan "belum isi". Riwayat 7 hari tetap ada sampai terhapus otomatis, dan akun bisa diaktifkan kembali kapan saja. Sesi yang sedang berjalan bisa bertahan sampai sekitar 1 jam.
-- Hanya akun **karyawan** yang bisa diubah di sini. Jika Manajer lupa sandi, reset lewat dashboard Supabase (Authentication > Users). Pastikan selalu ada lebih dari satu Manajer.
+- Hanya akun **karyawan** yang bisa diubah di sini. Pastikan selalu ada lebih dari satu Manajer.
+- **Manajer lupa sandi**: jalankan `scripts/set-password.mjs` dari folder repo (butuh service_role key). Jangan memakai tombol "Send password recovery" atau "Send magic link" di dashboard Supabase: email login (`...@daily.sostain.id`) hanya pengenal, bukan kotak surat sungguhan. Di Windows PowerShell:
+  ```
+  $env:SUPABASE_URL="https://xxxx.supabase.co"
+  $env:SUPABASE_SERVICE_ROLE_KEY = Read-Host "service_role key"
+  node scripts/set-password.mjs hadi
+  ```
+  Tanpa pengaturan lain, skrip membuat sandi sementara 10 karakter yang tampil sekali; sampaikan langsung ke pemiliknya lalu minta ia menggantinya di Profil. Untuk menentukan sandi sendiri, jalankan `$env:NEW_PASSWORD = Read-Host "Sandi baru"` sebelum skrip (minimal 8 karakter), lalu `Remove-Item Env:NEW_PASSWORD` sesudahnya. Skrip ini juga bisa dipakai untuk akun karyawan.
+- Sandi tidak bisa dilihat oleh siapa pun (disimpan sebagai hash). Yang bisa dilakukan hanya menetapkan sandi baru.
 - Pemeriksaan peran dilakukan di server (Edge Function), bukan di browser.
 
 ## Balasan komentar
