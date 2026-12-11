@@ -267,6 +267,16 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .prow:last-child{border-bottom:0}
 .prow.all{background:var(--bg);font-weight:800;color:var(--primary)}
 .prow input{width:20px;height:20px;accent-color:var(--primary);flex:none}
+.kb .hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.kb .hd h2{font-size:17px;margin:0}
+.kb .tabs{display:flex;gap:2px;background:var(--bg);border-radius:999px;padding:3px}
+.kb .tabs button{font:inherit;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;border:0;background:transparent;color:var(--text-2);cursor:pointer}
+.kb .tabs button[aria-pressed=true]{background:var(--primary);color:#fff}
+.kr{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--border);font-size:13.5px;line-height:1.4}
+.kr:first-of-type{border-top:0}
+.kt{flex:none;width:76px;font-size:11px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;padding:3px 0;border-radius:999px;text-align:center}
+.k-cuti{background:#E3E8FF;color:#2F3A8F}.k-sakit{background:#FFE1E1;color:#9B2323}.k-wfh{background:#D1FAE5;color:#14532D}.k-dinas{background:#FDEBC8;color:#7A4A06}.k-terlambat{background:#FFD9C2;color:#8A3A0A}
+.kn{flex:1;min-width:0;overflow-wrap:anywhere}.kn b{font-weight:700}.kn i{font-style:normal;color:var(--text-2);font-size:12.5px}
 .mi{border:1.5px solid var(--border);border-radius:var(--r-ui);padding:13px;margin-top:12px;background:#fff}
 .mi.pin{border-color:var(--accent);background:#FFF9F0}
 .mi .mtop{display:flex;align-items:center;gap:8px;margin-bottom:6px}
@@ -444,7 +454,7 @@ async function loadAll(){
     sb.from('loves').select('*').gte('log_date',min),
     sb.from('team_settings').select('key,value'),
     sb.from('holidays').select('day,name'),
-    sb.from('leaves').select('employee_id,day,kind').gte('day',min)
+    sb.from('leaves').select('employee_id,day,kind,arrive_at,reason,note').gte('day',min)
   ]);
   /* Tabel tambahan (SQL 04) boleh belum ada: jangan menggagalkan aplikasi */
   for(var i=0;i<5;i++)if(r[i].error)throw r[i].error;
@@ -452,7 +462,11 @@ async function loadAll(){
   if(!r[5].error)(r[5].data||[]).forEach(function(x){if(x.key==='roast_enabled')st.roast=x.value;if(x.key==='quiz_mode')st.quiz=x.value});
   db.set=st;
   var hol={};if(!r[6].error)(r[6].data||[]).forEach(function(x){hol[x.day]=x.name});db.hol=hol;
-  var lv={};if(!r[7].error)(r[7].data||[]).forEach(function(x){(lv[x.employee_id]=lv[x.employee_id]||{})[x.day]=x.kind});db.leave=lv;
+  var lrows=r[7].data||[];
+  if(r[7].error){var rr=await sb.from('leaves').select('employee_id,day,kind').gte('day',min);lrows=rr.error?[]:(rr.data||[])}
+  var lv={},kb={};
+  lrows.forEach(function(x){(kb[x.employee_id]=kb[x.employee_id]||{})[x.day]={k:x.kind,t:x.arrive_at||'',r:x.reason||'',n:x.note||''};if(x.kind==='cuti'||x.kind==='sakit')(lv[x.employee_id]=lv[x.employee_id]||{})[x.day]=x.kind});
+  db.leave=lv;db.kabar=kb;
   buildUsers(r[0].data||[]);
   var days={};
   (r[1].data||[]).forEach(function(l){
@@ -753,17 +767,24 @@ function quizSubmit(){
   }
 }
 async function setLeave(){
-  var kd=$('lv-k').value,a=$('lv-a').value,b=$('lv-b').value||a;
-  if(!a){toast('Pilih tanggal');return}
-  if(a<TODAY()){toast('Cuti atau sakit hanya bisa untuk hari ini dan ke depan');return}
-  if(b<a){toast('Tanggal akhir harus sama atau setelah tanggal awal');return}
-  var rows=[],d=a;
-  for(var i=0;i<=31&&d<=b;i++,d=addKey(d,1)){if(!isOff(d))rows.push({employee_id:ui.user.id,day:d,kind:kd})}
-  if(!rows.length){toast('Rentang itu hanya berisi Sabtu, Minggu, atau libur');return}
-  if(rows.length>30){toast('Maksimal 30 hari kerja sekali catat');return}
+  var kd=$('lv-k').value,rows=[],me=ui.user.id;
+  if(kd==='terlambat'){
+    var tm=$('lv-t').value,rs=$('lv-r').value;
+    if(!tm){toast('Isi perkiraan jam tiba');return}
+    if(isOff(TODAY())){toast('Hari ini bukan hari kerja');return}
+    rows.push({employee_id:me,day:TODAY(),kind:'terlambat',arrive_at:tm,reason:rs,note:null});
+  }else{
+    var a=$('lv-a').value,b=$('lv-b').value||a,nt=$('lv-n')?($('lv-n').value||'').trim().slice(0,80):'',d=a;
+    if(!a){toast('Pilih tanggal');return}
+    if(a<TODAY()){toast('Kabar hanya bisa untuk hari ini dan ke depan');return}
+    if(b<a){toast('Tanggal akhir harus sama atau setelah tanggal awal');return}
+    for(var i=0;i<=31&&d<=b;i++,d=addKey(d,1)){if(!isOff(d))rows.push({employee_id:me,day:d,kind:kd,arrive_at:null,reason:null,note:nt||null})}
+    if(!rows.length){toast('Rentang itu hanya berisi Sabtu, Minggu, atau libur');return}
+    if(rows.length>30){toast('Maksimal 30 hari kerja sekali catat');return}
+  }
   var r=await sb.from('leaves').upsert(rows,{onConflict:'employee_id,day'});
   if(r.error){toast(errMsg(r.error));return}
-  await reloadSafe();renderSheet();render();toast(rows.length+' hari tercatat',true);
+  await reloadSafe();renderSheet();render();toast(kd==='terlambat'?'Kabar terlambat tercatat':rows.length+' hari tercatat',true);
 }
 function csvCell(v){v=v==null?'':String(v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'}
 async function exportCsv(){
@@ -772,10 +793,10 @@ async function exportCsv(){
   if(r.error){toast(errMsg(r.error));return}
   var rows=r.data||[];if(!rows.length){toast('Belum ada data pada bulan itu');return}
   rows.sort(function(a,b){var ua=userById(a.employee_id),ub=userById(b.employee_id);return a.log_date<b.log_date?-1:a.log_date>b.log_date?1:((ua?ua.name:'').localeCompare(ub?ub.name:''))});
-  var lines=[['Tanggal','Nama','Jabatan','Pekerjaan direncanakan','Terlaksana','Tidak terlaksana','Pekerjaan tambahan','Jumlah foto','Jam rencana','Jam hasil','Status'].map(csvCell).join(',')];
+  var lines=[['Tanggal','Nama','Jabatan','Pekerjaan direncanakan','Terlaksana','Tidak terlaksana','Pekerjaan tambahan','Jumlah foto','Jam rencana','Jam hasil','Status','Kabar'].map(csvCell).join(',')];
   rows.forEach(function(x){
-    var u=userById(x.employee_id),st=x.plan_at&&x.result_at?'Lengkap':x.plan_at?'Rencana saja':'Hasil saja';
-    lines.push([x.log_date,u?u.name:x.employee_id,u?u.pos:'',x.plan_count,x.done_count,x.skip_count,x.extras_count,x.photo_count,x.plan_at?fmtTs(x.plan_at):'',x.result_at?fmtTs(x.result_at):'',st].map(csvCell).join(','));
+    var u=userById(x.employee_id),st=x.plan_at&&x.result_at?'Lengkap':x.plan_at?'Rencana saja':x.result_at?'Hasil saja':'Tidak mengisi';
+    lines.push([x.log_date,u?u.name:x.employee_id,u?u.pos:'',x.plan_count,x.done_count,x.skip_count,x.extras_count,x.photo_count,x.plan_at?fmtTs(x.plan_at):'',x.result_at?fmtTs(x.result_at):'',st,KSHORT[x.kabar]||''].map(csvCell).join(','));
   });
   var blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download='rekap-sostain-'+m+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},4000);
@@ -1004,11 +1025,27 @@ function teamHtml(){
   h+='<div class="sect">Ekspor rekap (CSV)</div><p class="sub" style="margin-bottom:8px">Rekap angka per karyawan per hari disimpan permanen, walau isi riwayat dihapus setelah 7 hari.</p><div class="field"><label class="lbl2" for="exp-m">Bulan</label><select class="inp" id="exp-m">'+monthList().map(function(m){return '<option value="'+m.v+'">'+m.t+'</option>'}).join('')+'</select></div><button class="btn primary block" data-act="export">Unduh CSV</button>';
   return h;
 }
+var KSHORT={cuti:'Cuti',sakit:'Sakit',wfh:'WFH',dinas:'Dinas',terlambat:'Terlambat'};
+var KFORM=[['cuti','Cuti'],['sakit','Sakit'],['wfh','WFH'],['dinas','Dinas / bertemu pihak lain'],['terlambat','Terlambat']];
+var KREASON={macet:'Macet',urusan_lain:'Urusan lain',lainnya:'Lainnya'};
+var KORD={cuti:1,sakit:2,wfh:3,dinas:4,terlambat:5};
+function kabarDetail(x){
+  if(x.k==='terlambat'){var s=x.t?'tiba ±'+x.t.slice(0,5).replace(':','.'):'';if(x.r&&KREASON[x.r])s+=(s?' · ':'')+KREASON[x.r].toLowerCase();return s}
+  return x.n||'';
+}
+function nextWork(d){var n=addKey(d,1);for(var i=0;i<40&&isOff(n);i++)n=addKey(n,1);return n}
 function leaveHtml(){
-  var u=ui.user,my=db.leave[u.id]||{},ks=Object.keys(my).filter(function(k){return k>=TODAY()}).sort(),h='<div class="sect">Cuti dan sakit</div>';
-  h+='<p class="sub" style="margin-bottom:8px">Tanggal yang dicatat tidak dihitung untuk streak dan sindiran. Hanya bisa untuk hari ini dan ke depan.</p>';
-  h+=ks.length?ks.map(function(k){return '<div class="prow" style="justify-content:space-between"><span><b>'+esc(shortLabel(k))+'</b> <span class="sub">'+(my[k]==='sakit'?'Sakit':'Cuti')+'</span></span><button class="btn sm" data-act="cancelleave" data-k="'+k+'">Batalkan</button></div>'}).join(''):'<p class="sub">Tidak ada cuti atau sakit tercatat.</p>';
-  h+='<div class="field" style="margin-top:10px"><label class="lbl2" for="lv-k">Jenis</label><select class="inp" id="lv-k"><option value="cuti">Cuti</option><option value="sakit">Sakit</option></select></div><div class="field"><label class="lbl2" for="lv-a">Dari tanggal</label><input class="inp" id="lv-a" type="date" value="'+TODAY()+'" min="'+TODAY()+'"></div><div class="field"><label class="lbl2" for="lv-b">Sampai tanggal</label><input class="inp" id="lv-b" type="date" value="'+TODAY()+'" min="'+TODAY()+'" max="'+addKey(TODAY(),30)+'"></div><button class="btn block" data-act="setleave">Catat</button>';
+  var u=ui.user,my=(db.kabar||{})[u.id]||{},ks=Object.keys(my).filter(function(k){return k>=TODAY()}).sort(),kd=ui.lvk||'cuti',h='<div class="sect">Beri kabar</div>';
+  h+='<p class="sub" style="margin-bottom:8px">Untuk diketahui manajer, bukan pengajuan izin. Cuti dan sakit tidak dihitung untuk streak dan sindiran. WFH, dinas, dan terlambat tetap wajib mengisi rencana sebelum 12:00. Persetujuan WFH dilakukan HR di luar aplikasi.</p>';
+  h+=ks.length?ks.map(function(k){var x=my[k],d=kabarDetail(x);return '<div class="prow" style="justify-content:space-between"><span><b>'+esc(shortLabel(k))+'</b> <span class="sub">'+esc((KSHORT[x.k]||x.k)+(d?' · '+d:''))+'</span></span><button class="btn sm" data-act="cancelleave" data-k="'+k+'">Batalkan</button></div>'}).join(''):'<p class="sub">Belum ada kabar tercatat.</p>';
+  h+='<div class="field" style="margin-top:10px"><label class="lbl2" for="lv-k">Jenis</label><select class="inp" id="lv-k" data-g="lvkind">'+KFORM.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===kd?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></div>';
+  if(kd==='terlambat'){
+    h+='<div class="field"><label class="lbl2" for="lv-t">Perkiraan tiba</label><input class="inp" id="lv-t" type="time"></div><div class="field"><label class="lbl2" for="lv-r">Alasan</label><select class="inp" id="lv-r">'+Object.keys(KREASON).map(function(r){return '<option value="'+r+'">'+KREASON[r]+'</option>'}).join('')+'</select></div><p class="sub" style="margin-bottom:8px">Terlambat hanya untuk hari ini.</p>';
+  }else{
+    h+='<div class="field"><label class="lbl2" for="lv-a">Dari tanggal</label><input class="inp" id="lv-a" type="date" value="'+TODAY()+'" min="'+TODAY()+'"></div><div class="field"><label class="lbl2" for="lv-b">Sampai tanggal</label><input class="inp" id="lv-b" type="date" value="'+TODAY()+'" min="'+TODAY()+'" max="'+addKey(TODAY(),30)+'"></div>';
+    if(kd==='wfh'||kd==='dinas')h+='<div class="field"><label class="lbl2" for="lv-n">Keterangan (opsional)</label><input class="inp" id="lv-n" maxlength="80" placeholder="'+(kd==='dinas'?'Misal: bertemu klien':'Misal: menyelesaikan laporan')+'"></div>';
+  }
+  h+='<button class="btn block" data-act="setleave">Kirim kabar</button>';
   return h;
 }
 function accountHtml(){
@@ -1210,22 +1247,30 @@ function adminToday(){
   if(mg.length)h+='<div class="card" style="margin-top:16px"><div class="ph"><h2>Status manajer</h2><p class="sub">Rencana dan hasil manajer lain. Klik untuk melihat dan memberi komentar atau love.</p></div><div class="elist">'+mg.map(rowFn).join('')+'</div></div>';
   return h;
 }
-/* Cuti/sakit dari hari ini sampai 30 hari ke depan, semua orang. Hari berurutan dengan jenis sama digabung jadi satu rentang. */
-function upcomingLeaveHtml(){
+/* Kabar tim: cuti, sakit, WFH, dinas, terlambat. Hanya terlihat oleh manajer. Hari berurutan dengan isi sama digabung jadi satu rentang. */
+function kabarRows(todayOnly){
   var t=TODAY(),rows=[];
   PEOPLE.forEach(function(u){
-    var my=db.leave[u.id]||{},ks=Object.keys(my).filter(function(k){return k>=t}).sort(),i=0;
+    var my=(db.kabar||{})[u.id]||{},ks=Object.keys(my).filter(function(k){return todayOnly?k===t:k>t}).sort(),i=0;
     while(i<ks.length){
-      var a=ks[i],b=a,kind=my[a];
-      while(i+1<ks.length&&my[ks[i+1]]===kind&&ks[i+1]===addKey(b,1)){i++;b=ks[i]}
-      rows.push({u:u,a:a,b:b,kind:kind});i++;
+      var a=ks[i],b=a,x=my[a];
+      while(i+1<ks.length&&ks[i+1]===nextWork(b)){var y=my[ks[i+1]];if(y.k!==x.k||y.n!==x.n||y.t!==x.t||y.r!==x.r)break;i++;b=ks[i]}
+      rows.push({u:u,a:a,b:b,x:x});i++;
     }
   });
-  if(!rows.length)return '';
-  rows.sort(function(x,y){return x.a<y.a?-1:x.a>y.a?1:x.u.name<y.u.name?-1:1});
-  return '<div class="card" style="margin-bottom:16px"><div class="ph"><h2>Cuti dan sakit mendatang</h2><p class="sub">Yang sudah dicatat karyawan atau manajer, mulai hari ini.</p></div><div class="elist">'
-   +rows.map(function(r){return '<div class="erow" style="cursor:default">'+avatar(r.u.id)+'<div class="einfo"><b>'+esc(r.u.name)+'</b><span>'+esc(r.a===r.b?shortLabel(r.a):shortLabel(r.a)+' s.d. '+shortLabel(r.b))+'</span></div><div class="pills"><span class="pill no">'+(r.kind==='sakit'?'Sakit':'Cuti')+'</span></div></div>'}).join('')
-   +'</div></div>';
+  rows.sort(function(p,q){return todayOnly?((KORD[p.x.k]-KORD[q.x.k])||(p.u.name<q.u.name?-1:1)):(p.a<q.a?-1:p.a>q.a?1:(p.u.name<q.u.name?-1:1))});
+  return rows;
+}
+function upcomingLeaveHtml(){
+  var td=kabarRows(true),up=kabarRows(false);
+  if(!td.length&&!up.length)return '';
+  var tab=ui.kabTab||(td.length?'td':'up'),rows=tab==='up'?up:td;
+  var h='<div class="card kb" style="margin-bottom:16px"><div class="hd"><h2>Kabar tim</h2><div class="tabs" role="group" aria-label="Kabar tim"><button type="button" data-act="kabtab" data-v="td" aria-pressed="'+(tab==='td')+'">Hari ini '+td.length+'</button><button type="button" data-act="kabtab" data-v="up" aria-pressed="'+(tab==='up')+'">Mendatang '+up.length+'</button></div></div>';
+  h+=rows.length?rows.map(function(r){
+    var d=kabarDetail(r.x),when=tab==='up'?(r.a===r.b?shortLabel(r.a):shortLabel(r.a)+' s.d. '+shortLabel(r.b)):'',inf=[when,d].filter(Boolean).join(' · ');
+    return '<div class="kr"><span class="kt k-'+r.x.k+'">'+esc(KSHORT[r.x.k]||r.x.k)+'</span><div class="kn"><b>'+esc(r.u.name)+'</b>'+(inf?' <i>'+esc(inf)+'</i>':'')+'</div></div>';
+  }).join(''):'<p class="sub">Tidak ada kabar.</p>';
+  return h+'</div>';
 }
 function matches(q){
   q=q.trim().toLowerCase();if(!q)return [];
@@ -1445,6 +1490,7 @@ function render(){
 /* ===== Aksi ===== */
 document.addEventListener('change',async function(e){
   var t=e.target;if(t.dataset&&t.dataset.g==='admsel'){ui.admSel=t.value;ui.admAct=null;ui.admPw=null;renderSheet();return}
+  if(t.dataset&&t.dataset.g==='lvkind'){ui.lvk=t.value;renderSheet();return}
   if(t.dataset&&t.dataset.g==='setquiz'){
     var r=await sb.rpc('set_team_setting',{p_key:'quiz_mode',p_value:t.value});
     if(r.error){toast(errMsg(r.error));renderSheet();return}
@@ -1497,6 +1543,7 @@ document.addEventListener('click',async function(e){
     var rh=await sb.rpc('add_holiday',{p_day:hd.value,p_name:hn.value.trim()});if(rh.error){toast(errMsg(rh.error));return}
     await reloadSafe();renderSheet();render();toast('Hari libur ditambahkan',true)}
   else if(a==='delhol'){var rd=await sb.rpc('remove_holiday',{p_day:D.k});if(rd.error){toast(errMsg(rd.error));return}await reloadSafe();renderSheet();render();toast('Hari libur dihapus',true)}
+  else if(a==='kabtab'){ui.kabTab=D.v;render()}
   else if(a==='export')await exportCsv();
   else if(a==='setleave')await setLeave();
   else if(a==='cancelleave'){var rc=await sb.from('leaves').delete().eq('employee_id',ui.user.id).eq('day',D.k);if(rc.error){toast(errMsg(rc.error));return}await reloadSafe();renderSheet();render();toast('Dibatalkan',true)}
