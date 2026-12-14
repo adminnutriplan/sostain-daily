@@ -49,6 +49,12 @@ Tambahkan baris di `users.csv` (role `manager` atau `employee`), lalu jalankan `
 ## Foto pada Hasil Kerja
 Setiap catatan hasil (per pekerjaan terencana dan per pekerjaan tambahan) bisa memuat 1 foto. Foto dikecilkan otomatis di HP (sisi terpanjang maks 1280 px, JPEG, sasaran maks 300 KB), disimpan di bucket privat `result-photos`, dan ditampilkan lewat link bertanda tangan 1 jam. Hanya pemilik dan Manajer yang bisa melihat. File dihapus otomatis setelah 7 hari oleh `purge-photos` (jadwal ada di migrasi `..._push_trigger.sql`, butuh langkah 7).
 
+## Foto: cap Kamera, label Galeri, dan Lokasi
+- Foto dari tombol **Kamera** diberi pita cap "Kamera · tanggal jam WIB" di bagian bawah gambar. Jamnya dari server (fungsi `server_now()`, migrasi `20261208000014`), bukan jam HP. Bila fungsi tidak terjangkau, jam HP dipakai dan ditandai "(jam HP)".
+- Foto dari **Galeri** diberi cap "Galeri" (tanpa jam) dan label Galeri di aplikasi.
+- Tombol **Lokasi** merekam posisi saat ditekan (koordinat dibulatkan, ada akurasi dalam meter) dan menampilkan tautan Google Maps. Opsional, dan hanya terlihat oleh yang bersangkutan dan manajer (aturan baca `daily_logs`). Data tersimpan di `result_marks`/`result_extras` dan ikut terhapus setelah 7 hari.
+- Batasan: cap dan label dibuat oleh aplikasi di HP, jadi bukan bukti anti-curang. Di sebagian HP, input "Kamera" bisa jatuh ke pemilih galeri; perlu dicek di HP karyawan.
+
 ## Memo dan Love
 - Menu **Memo** (manajer) > Kepada: pilihan **Semua karyawan** (default) menerbitkan *memo*: popup + push ke semua karyawan, lalu tetap tampil di menu **Memo** karyawan sampai masa tayang habis (24 jam, 3 hari, atau 7 hari; maksimal 7 hari). Maksimal 1 memo disematkan (yang baru menggantikan). Semua manajer bisa **Sematkan**, **Perpanjang 7 hari**, atau **Cabut** (dua kali tekan). Isi memo tidak bisa diubah: cabut lalu terbitkan ulang. Tidak masuk kartu Rencana/Hasil. Centang satu atau beberapa nama untuk mengirim *komentar* biasa ke masing-masing.
 - Love: tombol di kartu karyawan (Pantauan/Riwayat) khusus Manajer, satu per Manajer per karyawan per hari (maks = jumlah Manajer). Karyawan melihat jumlah dan nama pemberi. Love tidak mengirim push.
