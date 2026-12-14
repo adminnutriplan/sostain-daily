@@ -294,6 +294,14 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .ov{position:fixed;inset:0;background:color-mix(in srgb,var(--text) 45%,transparent);display:flex;align-items:flex-end;justify-content:center;z-index:50}
 .sheet-card{max-height:90vh;overflow:auto;background:var(--surface);border:1.5px solid var(--border);border-radius:var(--r-card) var(--r-card) 0 0;width:min(480px,100%);padding:22px 20px 26px;animation:popin .3s ease both}
 .sheet-card h3{font-size:18px;font-weight:800;color:var(--primary);margin-bottom:10px}
+.shd{position:sticky;top:-22px;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-22px -20px 8px;padding:16px 14px 10px 20px;background:var(--surface)}
+.shd h3{margin:0}
+.xbtn{flex:none;width:40px;height:40px;display:grid;place-items:center;border:1.5px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text);cursor:pointer}
+.xbtn:hover{background:var(--bg)}
+.pwrap{position:relative}
+.pwrap .inp{padding-right:48px}
+.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;display:grid;place-items:center;border:0;background:transparent;color:var(--text-2);cursor:pointer;border-radius:var(--r-ui)}
+.eye:hover{color:var(--text)}
 .sheet-card ol{margin:0 0 18px;padding-left:20px;display:grid;gap:8px}
 .fbar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:min(440px,calc(100% - 28px));display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;background:var(--surface);border:1.5px solid var(--border);border-radius:22px;box-shadow:0 3px 0 var(--border),0 10px 24px color-mix(in srgb,var(--primary) 14%,transparent);padding:7px;z-index:25}
 .fbar[hidden]{display:none}
@@ -1064,13 +1072,16 @@ function accountHtml(){
     else nh+='<p class="sub" style="margin-bottom:10px">Belum aktif di perangkat ini.</p><button class="btn primary block" data-act="pushon">Aktifkan notifikasi</button>';
   }
   if(u.role==='admin')nh+=leaveHtml()+teamHtml();
-  return '<h3>Profil saya</h3><div style="display:flex;align-items:center;gap:12px;margin-bottom:6px">'+avatar(u.id)+'<div><b>'+esc(u.name)+'</b><br><span class="sub">'+esc(u.pos)+' · login: '+esc(u.username)+'</span></div></div>'
+  return '<div class="shd"><h3>Profil saya</h3><button type="button" class="xbtn" data-act="closesheet" aria-label="Tutup"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div style="display:flex;align-items:center;gap:12px;margin-bottom:6px">'+avatar(u.id)+'<div><b>'+esc(u.name)+'</b><br><span class="sub">'+esc(u.pos)+' · login: '+esc(u.username)+'</span></div></div>'
    +'<span class="lbl2">Ikon profil</span><div class="avgrid">'+pick+'</div>'
    +'<div class="field"><label class="lbl2" for="pf-name">Nama</label><input class="inp" id="pf-name" maxlength="60" autocomplete="name" value="'+esc(pf.name)+'"></div>'
    +'<div class="field"><label class="lbl2" for="pf-email">Email kontak (bukan untuk login)</label><input class="inp" id="pf-email" type="email" autocomplete="email" inputmode="email" value="'+esc(pf.email)+'"></div>'
    +'<button class="btn primary block" data-act="savepf">Simpan profil</button>'
-   +'<div class="sect">Latihan otak</div><label class="prow" style="border:0;padding:0"><input type="checkbox" data-act="quizpref"'+(quizOff()?'':' checked')+'><span>Tampilkan kuis hitungan saat masuk</span></label>'+nh+'<div class="sect">Ganti kata sandi</div><div class="field"><label class="lbl2" for="pw-new">Kata sandi baru (minimal 8 karakter)</label><input class="inp" id="pw-new" type="password" autocomplete="new-password"></div><button class="btn block" data-act="setpw">Simpan kata sandi</button><div style="height:12px"></div><button class="btn block" data-act="closesheet">Tutup</button>';
+   +'<div class="sect">Latihan otak</div><label class="prow" style="border:0;padding:0"><input type="checkbox" data-act="quizpref"'+(quizOff()?'':' checked')+'><span>Tampilkan kuis hitungan saat masuk</span></label>'+nh+'<div class="sect">Ganti kata sandi</div><div class="field"><label class="lbl2" for="pw-new">Kata sandi baru (minimal 8 karakter)</label><div class="pwrap"><input class="inp" id="pw-new" type="password" autocomplete="new-password">'+eyeBtn('pw-new')+'</div></div><button class="btn block" data-act="setpw">Simpan kata sandi</button>';
 }
+var EYE_ON='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+var EYE_OFF='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7c2 0 3.7.6 5.1 1.5M22 12s-3.5 7-10 7c-2 0-3.7-.6-5.1-1.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg>';
+function eyeBtn(id){return '<button type="button" class="eye" data-act="togglepw" data-t="'+id+'" aria-label="Tampilkan kata sandi" aria-pressed="false">'+EYE_ON+'</button>'}
 function renderSheet(){
   var s=$('sheet');
   if(!ui.sheet){s.innerHTML='';ui.admPw=null;ui.admAct=null;return}
@@ -1125,7 +1136,7 @@ function headerHtml(){
   return '<div class="brand"><span class="plate"><img src="'+LOGO_H+'" alt="Sostain Indonesia"></span><span class="app">Daily<i aria-hidden="true"></i></span></div><div class="hright"><span class="date">'+esc(label(TODAY()))+'</span>'+(u?'<button class="acc" data-act="account" aria-label="Akun saya">'+avatar(u.id)+'</button><div class="who"><b>'+esc(u.name)+'</b>'+esc(u.pos)+'</div><button class="btn-h" data-act="logout">Keluar</button>':'')+'</div>';
 }
 function loginView(){
-  return '<div class="login"><div class="card"><img class="logo-v" src="'+LOGO_V+'" alt="Sostain Indonesia"><div class="ph" style="text-align:center"><h2>Masuk ke Sostain Daily</h2><p class="sub">Catat rencana dan hasil kerja harian tim.</p></div><form id="login-form" novalidate><div class="field"><label class="lbl2" for="lg-user">Username</label><input class="inp" id="lg-user" autocomplete="username" autocapitalize="none" value="'+esc(ui.lgUser||'')+'"></div><div class="field"><label class="lbl2" for="lg-pass">Kata sandi</label><input class="inp" id="lg-pass" type="password" autocomplete="current-password"></div><div class="err" id="lg-err">'+esc(ui.err||'')+'</div><button class="btn primary block" type="submit"'+(ui.busy?' disabled':'')+'>'+(ui.busy?'Memeriksa...':'Masuk')+'</button></form>'+installBlock()+'<p class="hint" style="margin-top:12px">Lupa kata sandi? Hubungi Manajer.</p></div></div>';
+  return '<div class="login"><div class="card"><img class="logo-v" src="'+LOGO_V+'" alt="Sostain Indonesia"><div class="ph" style="text-align:center"><h2>Masuk ke Sostain Daily</h2><p class="sub">Catat rencana dan hasil kerja harian tim.</p></div><form id="login-form" novalidate><div class="field"><label class="lbl2" for="lg-user">Username</label><input class="inp" id="lg-user" autocomplete="username" autocapitalize="none" value="'+esc(ui.lgUser||'')+'"></div><div class="field"><label class="lbl2" for="lg-pass">Kata sandi</label><div class="pwrap"><input class="inp" id="lg-pass" type="password" autocomplete="current-password">'+eyeBtn('lg-pass')+'</div></div><div class="err" id="lg-err">'+esc(ui.err||'')+'</div><button class="btn primary block" type="submit"'+(ui.busy?' disabled':'')+'>'+(ui.busy?'Memeriksa...':'Masuk')+'</button></form>'+installBlock()+'<p class="hint" style="margin-top:12px">Lupa kata sandi? Hubungi Manajer.</p></div></div>';
 }
 function setupView(){
   return '<div class="login"><div class="card"><div class="ph"><h2>Belum terhubung ke Supabase</h2><p class="sub">Isi SUPABASE_URL, SUPABASE_ANON_KEY, dan VAPID_PUBLIC_KEY di berkas config.js, lalu muat ulang halaman. Langkah lengkap ada di README.md.</p></div></div></div>';
@@ -1498,6 +1509,7 @@ document.addEventListener('change',async function(e){
   }
 });
 document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'&&ui.sheet&&!ui.quiz&&!ui.cele){ui.sheet=false;renderSheet();return}
   if(!ui.quiz&&!ui.cele)return;
   if(e.key==='Enter'&&e.target.id==='qa'){e.preventDefault();quizSubmit()}
   else if(e.key==='Escape')closeQuiz();
@@ -1510,6 +1522,7 @@ document.addEventListener('click',async function(e){
   var a=b.dataset.act,D=b.dataset,k=TODAY();
   if(a==='install')installApp();
   else if(a==='closesheet'){ui.sheet=false;renderSheet()}
+  else if(a==='togglepw'){var pi=$(D.t);if(pi){var sh=pi.type==='password';pi.type=sh?'text':'password';b.setAttribute('aria-pressed',String(sh));b.setAttribute('aria-label',sh?'Sembunyikan kata sandi':'Tampilkan kata sandi');b.innerHTML=sh?EYE_OFF:EYE_ON}}
   else if(a==='account'){ui.pf={name:ui.user.name,email:ui.contactEmail||'',av:ui.user.av};ui.sheet='account';renderSheet()}
   else if(a==='pickav'){readPf();ui.pf.av=D.i==='auto'?null:+D.i;renderSheet()}
   else if(a==='savepf')await saveProfile();
