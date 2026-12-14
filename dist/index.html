@@ -777,10 +777,11 @@ function quizSubmit(){
 async function setLeave(){
   var kd=$('lv-k').value,rows=[],me=ui.user.id;
   if(kd==='terlambat'){
-    var tm=$('lv-t').value,rs=$('lv-r').value;
+    var tm=$('lv-t').value,rs=$('lv-r').value,tn=(rs==='lainnya'||rs==='urusan_lain')&&$('lv-n')?($('lv-n').value||'').trim().slice(0,80):'';
     if(!tm){toast('Isi perkiraan jam tiba');return}
+    if(rs==='lainnya'&&!tn){toast('Isi keterangan alasan terlambat');var nf=$('lv-n');if(nf)nf.focus();return}
     if(isOff(TODAY())){toast('Hari ini bukan hari kerja');return}
-    rows.push({employee_id:me,day:TODAY(),kind:'terlambat',arrive_at:tm,reason:rs,note:null});
+    rows.push({employee_id:me,day:TODAY(),kind:'terlambat',arrive_at:tm,reason:rs,note:tn||null});
   }else{
     var a=$('lv-a').value,b=$('lv-b').value||a,nt=$('lv-n')?($('lv-n').value||'').trim().slice(0,80):'',d=a;
     if(!a){toast('Pilih tanggal');return}
@@ -1038,7 +1039,7 @@ var KFORM=[['cuti','Cuti'],['sakit','Sakit'],['wfh','WFH'],['dinas','Dinas / ber
 var KREASON={macet:'Macet',urusan_lain:'Urusan lain',lainnya:'Lainnya'};
 var KORD={cuti:1,sakit:2,wfh:3,dinas:4,terlambat:5};
 function kabarDetail(x){
-  if(x.k==='terlambat'){var s=x.t?'tiba ±'+x.t.slice(0,5).replace(':','.'):'';if(x.r&&KREASON[x.r])s+=(s?' · ':'')+KREASON[x.r].toLowerCase();return s}
+  if(x.k==='terlambat'){var s=x.t?'tiba ±'+x.t.slice(0,5).replace(':','.'):'';if(x.r&&KREASON[x.r])s+=(s?' · ':'')+(x.r==='lainnya'&&x.n?x.n:KREASON[x.r].toLowerCase()+(x.n?': '+x.n:''));return s}
   return x.n||'';
 }
 function nextWork(d){var n=addKey(d,1);for(var i=0;i<40&&isOff(n);i++)n=addKey(n,1);return n}
@@ -1048,7 +1049,7 @@ function leaveHtml(){
   h+=ks.length?ks.map(function(k){var x=my[k],d=kabarDetail(x);return '<div class="prow" style="justify-content:space-between"><span><b>'+esc(shortLabel(k))+'</b> <span class="sub">'+esc((KSHORT[x.k]||x.k)+(d?' · '+d:''))+'</span></span><button class="btn sm" data-act="cancelleave" data-k="'+k+'">Batalkan</button></div>'}).join(''):'<p class="sub">Belum ada kabar tercatat.</p>';
   h+='<div class="field" style="margin-top:10px"><label class="lbl2" for="lv-k">Jenis</label><select class="inp" id="lv-k" data-g="lvkind">'+KFORM.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===kd?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></div>';
   if(kd==='terlambat'){
-    h+='<div class="field"><label class="lbl2" for="lv-t">Perkiraan tiba</label><input class="inp" id="lv-t" type="time"></div><div class="field"><label class="lbl2" for="lv-r">Alasan</label><select class="inp" id="lv-r">'+Object.keys(KREASON).map(function(r){return '<option value="'+r+'">'+KREASON[r]+'</option>'}).join('')+'</select></div><p class="sub" style="margin-bottom:8px">Terlambat hanya untuk hari ini.</p>';
+    h+='<div class="field"><label class="lbl2" for="lv-t">Perkiraan tiba</label><input class="inp" id="lv-t" type="time"></div><div class="field"><label class="lbl2" for="lv-r">Alasan</label><select class="inp" id="lv-r" data-g="lvreason">'+Object.keys(KREASON).map(function(r){return '<option value="'+r+'">'+KREASON[r]+'</option>'}).join('')+'</select></div><div class="field" id="lv-nf" hidden><label class="lbl2" for="lv-n" id="lv-nl">Keterangan</label><input class="inp" id="lv-n" maxlength="80" placeholder="Misal: antar anak ke dokter"></div><p class="sub" style="margin-bottom:8px">Terlambat hanya untuk hari ini.</p>';
   }else{
     h+='<div class="field"><label class="lbl2" for="lv-a">Dari tanggal</label><input class="inp" id="lv-a" type="date" value="'+TODAY()+'" min="'+TODAY()+'"></div><div class="field"><label class="lbl2" for="lv-b">Sampai tanggal</label><input class="inp" id="lv-b" type="date" value="'+TODAY()+'" min="'+TODAY()+'" max="'+addKey(TODAY(),30)+'"></div>';
     if(kd==='wfh'||kd==='dinas')h+='<div class="field"><label class="lbl2" for="lv-n">Keterangan (opsional)</label><input class="inp" id="lv-n" maxlength="80" placeholder="'+(kd==='dinas'?'Misal: bertemu klien':'Misal: menyelesaikan laporan')+'"></div>';
@@ -1502,6 +1503,7 @@ function render(){
 document.addEventListener('change',async function(e){
   var t=e.target;if(t.dataset&&t.dataset.g==='admsel'){ui.admSel=t.value;ui.admAct=null;ui.admPw=null;renderSheet();return}
   if(t.dataset&&t.dataset.g==='lvkind'){ui.lvk=t.value;renderSheet();return}
+  if(t.dataset&&t.dataset.g==='lvreason'){var nf=$('lv-nf');if(nf){nf.hidden=t.value!=='lainnya'&&t.value!=='urusan_lain';$('lv-nl').textContent=t.value==='lainnya'?'Keterangan':'Keterangan (opsional)';if(!nf.hidden)$('lv-n').focus()}return}
   if(t.dataset&&t.dataset.g==='setquiz'){
     var r=await sb.rpc('set_team_setting',{p_key:'quiz_mode',p_value:t.value});
     if(r.error){toast(errMsg(r.error));renderSheet();return}
