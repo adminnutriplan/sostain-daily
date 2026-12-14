@@ -1055,7 +1055,7 @@ function leaveHtml(){
     h+='<div class="field"><label class="lbl2" for="lv-t">Perkiraan tiba</label><input class="inp" id="lv-t" type="time"></div><div class="field"><label class="lbl2" for="lv-r">Alasan</label><select class="inp" id="lv-r" data-g="lvreason">'+Object.keys(KREASON).map(function(r){return '<option value="'+r+'">'+KREASON[r]+'</option>'}).join('')+'</select></div><div class="field" id="lv-nf" hidden><label class="lbl2" for="lv-n" id="lv-nl">Keterangan</label><input class="inp" id="lv-n" maxlength="80" placeholder="Misal: antar anak ke dokter"></div><p class="sub" style="margin-bottom:8px">Terlambat hanya untuk hari ini.</p>';
   }else{
     h+='<div class="field"><label class="lbl2" for="lv-a">Dari tanggal</label><input class="inp" id="lv-a" type="date" value="'+TODAY()+'" min="'+TODAY()+'"></div><div class="field"><label class="lbl2" for="lv-b">Sampai tanggal</label><input class="inp" id="lv-b" type="date" value="'+TODAY()+'" min="'+TODAY()+'" max="'+addKey(TODAY(),30)+'"></div>';
-    if(kd==='wfh'||kd==='dinas')h+='<div class="field"><label class="lbl2" for="lv-n">Keterangan (opsional)</label><input class="inp" id="lv-n" maxlength="80" placeholder="'+(kd==='dinas'?'Misal: bertemu klien':'Misal: menyelesaikan laporan')+'"></div>';
+    if(kd==='dinas')h+='<div class="field"><label class="lbl2" for="lv-n">Keterangan (opsional)</label><input class="inp" id="lv-n" maxlength="80" placeholder="Misal: bertemu klien"></div>';
   }
   h+='<button class="btn block" data-act="setleave">Kirim kabar</button>';
   return h;
