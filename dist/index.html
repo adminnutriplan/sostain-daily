@@ -778,7 +778,7 @@ function quizSubmit(){
 async function setLeave(){
   var kd=$('lv-k').value,rows=[],me=ui.user.id;
   if(kd==='terlambat'){
-    var tm=$('lv-t').value,rs=$('lv-r').value,tn=(rs==='lainnya'||rs==='urusan_lain')&&$('lv-n')?($('lv-n').value||'').trim().slice(0,80):'';
+    var tm=$('lv-t').value,rs=$('lv-r').value,tn=rs==='lainnya'&&$('lv-n')?($('lv-n').value||'').trim().slice(0,80):'';
     if(!tm){toast('Isi perkiraan jam tiba');return}
     if(rs==='lainnya'&&!tn){toast('Isi keterangan alasan terlambat');var nf=$('lv-n');if(nf)nf.focus();return}
     if(isOff(TODAY())){toast('Hari ini bukan hari kerja');return}
@@ -1037,10 +1037,12 @@ function teamHtml(){
 }
 var KSHORT={cuti:'Cuti',sakit:'Sakit',wfh:'WFH',dinas:'Dinas',terlambat:'Terlambat'};
 var KFORM=[['cuti','Cuti'],['sakit','Sakit'],['wfh','WFH'],['dinas','Dinas / bertemu pihak lain'],['terlambat','Terlambat']];
-var KREASON={macet:'Macet',urusan_lain:'Urusan lain',lainnya:'Lainnya'};
+/* Pilihan alasan terlambat di form. urusan_lain tetap dikenali untuk kabar lama yang sudah tersimpan. */
+var KREASON={macet:'Macet',lainnya:'Lainnya'};
+var KREASON_ALL={macet:'Macet',urusan_lain:'Urusan lain',lainnya:'Lainnya'};
 var KORD={cuti:1,sakit:2,wfh:3,dinas:4,terlambat:5};
 function kabarDetail(x){
-  if(x.k==='terlambat'){var s=x.t?'tiba ±'+x.t.slice(0,5).replace(':','.'):'';if(x.r&&KREASON[x.r])s+=(s?' · ':'')+(x.r==='lainnya'&&x.n?x.n:KREASON[x.r].toLowerCase()+(x.n?': '+x.n:''));return s}
+  if(x.k==='terlambat'){var s=x.t?'tiba ±'+x.t.slice(0,5).replace(':','.'):'';if(x.r&&KREASON_ALL[x.r])s+=(s?' · ':'')+(x.r==='lainnya'&&x.n?x.n:KREASON_ALL[x.r].toLowerCase()+(x.n?': '+x.n:''));return s}
   return x.n||'';
 }
 function nextWork(d){var n=addKey(d,1);for(var i=0;i<40&&isOff(n);i++)n=addKey(n,1);return n}
@@ -1504,7 +1506,7 @@ function render(){
 document.addEventListener('change',async function(e){
   var t=e.target;if(t.dataset&&t.dataset.g==='admsel'){ui.admSel=t.value;ui.admAct=null;ui.admPw=null;renderSheet();return}
   if(t.dataset&&t.dataset.g==='lvkind'){ui.lvk=t.value;renderSheet();return}
-  if(t.dataset&&t.dataset.g==='lvreason'){var nf=$('lv-nf');if(nf){nf.hidden=t.value!=='lainnya'&&t.value!=='urusan_lain';$('lv-nl').textContent=t.value==='lainnya'?'Keterangan':'Keterangan (opsional)';if(!nf.hidden)$('lv-n').focus()}return}
+  if(t.dataset&&t.dataset.g==='lvreason'){var nf=$('lv-nf');if(nf){nf.hidden=t.value!=='lainnya';if(!nf.hidden)$('lv-n').focus()}return}
   if(t.dataset&&t.dataset.g==='setquiz'){
     var r=await sb.rpc('set_team_setting',{p_key:'quiz_mode',p_value:t.value});
     if(r.error){toast(errMsg(r.error));renderSheet();return}
