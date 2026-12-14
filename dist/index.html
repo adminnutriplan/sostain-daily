@@ -240,6 +240,7 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .phbtn:focus-within{outline:2.5px solid var(--accent);outline-offset:2px}
 .phmeta{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .mchip{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 9px;text-decoration:none;background:var(--bg);color:var(--text-2);border:1px solid var(--border)}
+.mchip.x{cursor:pointer;font-family:inherit;background:#fff;color:var(--text-2)}
 .mchip.k{background:#D1FAE5;color:#14532D;border-color:transparent}.mchip.l{background:#E3E8FF;color:#2F3A8F;border-color:transparent}
 .phrow{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
 .thumb{border:1.5px solid var(--border);background:var(--bg);padding:0;border-radius:var(--r-ui);overflow:hidden;width:88px;height:88px;flex:none;display:block}
@@ -938,11 +939,12 @@ function removePhoto(kind,key){
 function photoPick(kind,key,busy,cam,txt){
   return '<label class="phbtn">'+txt+'<input type="file" accept="image/*"'+(cam?' capture="environment"':'')+' data-src="'+(cam?'k':'g')+'" data-f="photo" data-k="'+kind+'" data-key="'+esc(key)+'"'+(busy?' disabled':'')+'></label>';
 }
-function metaHtml(x){
+function metaHtml(x,kind,key){
   if(!x)return '';var c=[];
   if(x.photo&&x.ps==='k')c.push('<span class="mchip k">Kamera'+(x.pt?' · '+esc(x.pt):'')+'</span>');
   else if(x.photo&&x.ps==='g')c.push('<span class="mchip g">Galeri</span>');
   if(x.loc&&isFinite(x.loc.la)&&isFinite(x.loc.ln))c.push('<a class="mchip l" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps?q='+(+x.loc.la)+','+(+x.loc.ln)+'">Lokasi'+(x.loc.ac?' ±'+Math.round(x.loc.ac)+' m':'')+' ↗</a>');
+  if(kind&&x.loc)c.push('<button type="button" class="mchip x" data-act="geodel" data-k="'+kind+'" data-key="'+esc(key)+'">Hapus lokasi ×</button>');
   return c.length?'<div class="phmeta">'+c.join('')+'</div>':'';
 }
 async function getGeo(kind,key){
@@ -959,12 +961,12 @@ async function getGeo(kind,key){
 function photoRow(item,kind,key){
   var busy=ui.photoBusy&&ui.photoBusy[kind+key],gb=ui.photoBusy&&ui.photoBusy['g'+kind+key],h='<div class="phrow">';
   if(busy)return h+'<span class="phbtn" aria-live="polite">Mengunggah...</span></div>';
-  var geo=gb?'<span class="phbtn" aria-live="polite">Mencari lokasi...</span>':item.loc?'<button type="button" class="phbtn" data-act="geo" data-k="'+kind+'" data-key="'+esc(key)+'">Perbarui lokasi</button><button type="button" class="btn sm" data-act="geodel" data-k="'+kind+'" data-key="'+esc(key)+'">Hapus lokasi</button>':'<button type="button" class="phbtn" data-act="geo" data-k="'+kind+'" data-key="'+esc(key)+'">+ Lokasi</button>';
+  var geo=gb?'<span class="phbtn" aria-live="polite">Mencari lokasi...</span>':item.loc?'<button type="button" class="phbtn" data-act="geo" data-k="'+kind+'" data-key="'+esc(key)+'">Lokasi ✓ (perbarui)</button>':'<button type="button" class="phbtn" data-act="geo" data-k="'+kind+'" data-key="'+esc(key)+'">+ Lokasi</button>';
   if(item.photo)h+=photoThumb(item.photo)+photoPick(kind,key,false,true,'Kamera')+photoPick(kind,key,false,false,'Galeri')+'<button type="button" class="btn sm" data-act="photodel" data-k="'+kind+'" data-key="'+esc(key)+'">Hapus foto</button>';
   else h+=photoPick(kind,key,false,true,'+ Kamera')+photoPick(kind,key,false,false,'+ Galeri');
   h+=geo;
   if(!item.photo&&!item.loc)h+='<span class="sub" style="flex-basis:100%">Maks 1 foto, otomatis dikecilkan. Foto Kamera diberi cap jam server. Lokasi hanya terlihat oleh manajer.</span>';
-  return h+'</div>'+metaHtml(item);
+  return h+'</div>'+metaHtml(item,kind,key);
 }
 function pill(ok,text,time){return '<span class="pill '+(ok?'ok':'no')+'">'+(ok?'✓':'○')+' '+text+(ok&&time?' · '+esc(time):'')+'</span>'}
 function commentHtml(c,eid){
